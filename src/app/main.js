@@ -32,6 +32,7 @@ const world = createWorld({
   bounce: BOUNCE,
   maxLinks: MAX_LINKS,
   iterations: ITERATIONS,
+  collisions: true,
 });
 
 let frameRequest = 0;
