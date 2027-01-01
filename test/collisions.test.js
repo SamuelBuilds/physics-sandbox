@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, addParticle, pinParticle, step } from '../src/physics/world.js';
+import { createWorld, addParticle, addRope, pinParticle, step } from '../src/physics/world.js';
 
 const RADIUS = 9;
 const TOUCHING = RADIUS * 2;
@@ -52,4 +52,53 @@ test('a pinned ball is not pushed; the other ball does all the moving', () => {
   assert.ok(Math.abs(world.x[pin] - 100) < 0.001, `pin moved to ${world.x[pin]}`);
   const d = distance(world, pin, ball);
   assert.ok(d >= TOUCHING - 0.01, `expected at least ${TOUCHING} apart, got ${d}`);
+});
+
+// Repeatable "random" numbers from 0 to 1, so every run is the same.
+function createRandom(seed) {
+  let state = seed;
+  return () => (state = (state * 16807) % 2147483647) / 2147483647;
+}
+
+test('a pile of 300 balls settles without squashing or jittering', () => {
+  const width = 440;
+  const height = 860;
+  const world = createBallWorld({ gravityY: 1000, width, height, bounce: 0.5, iterations: 4 });
+  const random = createRandom(1);
+  for (let i = 0; i < 300; i++) {
+    addParticle(world, RADIUS + random() * (width - TOUCHING), RADIUS + random() * (height - TOUCHING));
+  }
+  for (let n = 0; n < 600; n++) step(world); // 10 seconds
+
+  let deepest = 0;
+  for (let a = 0; a < 300; a++) {
+    for (let b = a + 1; b < 300; b++) deepest = Math.max(deepest, TOUCHING - distance(world, a, b));
+  }
+  assert.ok(deepest < TOUCHING * 0.2, `two balls overlap by ${deepest.toFixed(1)} of ${TOUCHING}`);
+
+  const beforeX = world.x.slice();
+  const beforeY = world.y.slice();
+  for (let n = 0; n < 60; n++) step(world);
+  for (let i = 0; i < 300; i++) {
+    const moved = Math.hypot(world.x[i] - beforeX[i], world.y[i] - beforeY[i]);
+    assert.ok(moved < 1, `ball ${i} still moved ${moved.toFixed(2)} in one second`);
+    assert.ok(
+      world.x[i] >= RADIUS - 0.001 && world.x[i] <= width - RADIUS + 0.001 &&
+      world.y[i] >= RADIUS - 0.001 && world.y[i] <= height - RADIUS + 0.001,
+      `ball ${i} left the box: ${world.x[i]}, ${world.y[i]}`
+    );
+  }
+});
+
+test('a rope stays within 10% of its length when its balls collide', () => {
+  const links = 15;
+  const world = createBallWorld({ gravityY: 1000, width: 440, height: 860, bounce: 0.5, maxLinks: links });
+  const first = addRope(world, 220, 100, links);
+  for (let n = 0; n < 1200; n++) {
+    step(world);
+    let length = 0;
+    for (let i = first; i < first + links; i++) length += distance(world, i, i + 1);
+    const change = length / (links * TOUCHING) - 1;
+    assert.ok(Math.abs(change) <= 0.1, `step ${n}: length changed by ${(change * 100).toFixed(1)}%`);
+  }
 });

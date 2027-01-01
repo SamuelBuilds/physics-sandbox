@@ -117,12 +117,24 @@ export function step(world) {
     prevX[i] = oldX;
     prevY[i] = oldY;
   }
+  hitWalls(x, prevX, pinned, count, world.radius, world.width, world.bounce);
+  hitWalls(y, prevY, pinned, count, world.radius, world.height, world.bounce);
   for (let n = 0; n < world.iterations; n++) {
     pullLinks(world);
     if (world.collisions) pushBallsApart(world);
+    // Every pass, or the weight of a pile would squash its bottom row.
+    keepBetweenWalls(x, pinned, count, world.radius, world.width);
+    keepBetweenWalls(y, pinned, count, world.radius, world.height);
   }
-  hitWalls(x, prevX, pinned, count, world.radius, world.width, world.bounce);
-  hitWalls(y, prevY, pinned, count, world.radius, world.height, world.bounce);
+}
+
+// Undoes any push through a wall, without a bounce.
+function keepBetweenWalls(position, pinned, count, radius, size) {
+  const min = nearWall(radius, size);
+  const max = size - min;
+  for (let i = 0; i < count; i++) {
+    if (!pinned[i]) position[i] = Math.min(max, Math.max(min, position[i]));
+  }
 }
 
 // Moves both ends of each link halfway towards the correct distance.
