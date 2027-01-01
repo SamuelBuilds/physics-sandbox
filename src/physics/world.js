@@ -119,13 +119,17 @@ export function step(world) {
   }
   hitWalls(x, prevX, pinned, count, world.radius, world.width, world.bounce);
   hitWalls(y, prevY, pinned, count, world.radius, world.height, world.bounce);
-  for (let n = 0; n < world.iterations; n++) {
-    pullLinks(world);
-    if (world.collisions) pushBallsApart(world);
-    // Every pass, or the weight of a pile would squash its bottom row.
-    keepBetweenWalls(x, pinned, count, world.radius, world.width);
-    keepBetweenWalls(y, pinned, count, world.radius, world.height);
-  }
+  for (let n = 0; n < world.iterations; n++) correctPositions(world);
+}
+
+// One pass over everything that limits where a particle may be.
+function correctPositions(world) {
+  const { count, x, y, pinned, radius } = world;
+  pullLinks(world);
+  if (world.collisions) pushBallsApart(world);
+  // Every pass, or the weight of a pile would squash its bottom row.
+  keepBetweenWalls(x, pinned, count, radius, world.width);
+  keepBetweenWalls(y, pinned, count, radius, world.height);
 }
 
 // Undoes any push through a wall, without a bounce.
@@ -204,20 +208,42 @@ function hitWalls(position, previous, pinned, count, radius, size, bounce) {
 
 // Changes the box size, for example when the phone is rotated.
 export function resizeBox(world, width, height) {
+  const { count, x, y, prevX, prevY, radius } = world;
+  if (width === world.width && height === world.height) return;
+
+  // For now let prevX/prevY hold each particle's movement, so that moving
+  // the particles around below does not change their speed.
+  for (let i = 0; i < count; i++) {
+    prevX[i] = x[i] - prevX[i];
+    prevY[i] = y[i] - prevY[i];
+  }
+
+  // Everything keeps its relative place, so piles do not collapse into a line
+  // and pins return when the phone is rotated back.
+  scaleToFit(x, count, radius, world.width, width);
+  scaleToFit(y, count, radius, world.height, height);
   world.width = width;
   world.height = height;
-  pushInside(world.x, world.prevX, world.count, world.radius, width);
-  pushInside(world.y, world.prevY, world.count, world.radius, height);
+  for (let n = 0; n < RESIZE_PASSES; n++) correctPositions(world);
+
+  for (let i = 0; i < count; i++) {
+    prevX[i] = x[i] - prevX[i];
+    prevY[i] = y[i] - prevY[i];
+  }
 }
 
-// Shifts the previous position by the same amount, so the push adds no speed.
-function pushInside(position, previous, count, radius, size) {
-  const min = nearWall(radius, size);
-  const max = size - min;
+// Scaling squeezes links and balls, so correct them more than in a normal step.
+const RESIZE_PASSES = 30;
+
+function scaleToFit(position, count, radius, oldSize, newSize) {
+  const oldMin = nearWall(radius, oldSize);
+  const oldRoom = oldSize - 2 * oldMin;
+  const newMin = nearWall(radius, newSize);
+  const newRoom = newSize - 2 * newMin;
+  const canScale = oldRoom > 0 && Number.isFinite(oldRoom) && Number.isFinite(newRoom);
   for (let i = 0; i < count; i++) {
-    const inside = Math.min(max, Math.max(min, position[i]));
-    previous[i] += inside - position[i];
-    position[i] = inside;
+    const moved = canScale ? newMin + ((position[i] - oldMin) / oldRoom) * newRoom : position[i];
+    position[i] = placeInside(moved, radius, newSize);
   }
 }
 
