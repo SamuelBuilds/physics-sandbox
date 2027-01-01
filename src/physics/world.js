@@ -50,16 +50,43 @@ export function step(world) {
     prevX[i] = oldX;
     prevY[i] = oldY;
   }
-  hitWalls(x, prevX, count, world.radius, world.width - world.radius);
-  hitWalls(y, prevY, count, world.radius, world.height - world.radius);
+  hitWalls(x, prevX, count, world.radius, world.width);
+  hitWalls(y, prevY, count, world.radius, world.height);
 }
 
 // Handles one direction (x or y) at a time.
-function hitWalls(position, previous, count, min, max) {
+function hitWalls(position, previous, count, radius, size) {
+  const min = nearWall(radius, size);
+  const max = size - min;
   for (let i = 0; i < count; i++) {
     const wall = Math.min(max, Math.max(min, position[i]));
     if (wall === position[i]) continue;
     position[i] = wall;
     previous[i] = wall;
   }
+}
+
+// Changes the box size, for example when the phone is rotated.
+export function resizeBox(world, width, height) {
+  world.width = width;
+  world.height = height;
+  pushInside(world.x, world.prevX, world.count, world.radius, width);
+  pushInside(world.y, world.prevY, world.count, world.radius, height);
+}
+
+// Shifts the previous position by the same amount, so the push adds no speed.
+function pushInside(position, previous, count, radius, size) {
+  const min = nearWall(radius, size);
+  const max = size - min;
+  for (let i = 0; i < count; i++) {
+    const inside = Math.min(max, Math.max(min, position[i]));
+    previous[i] += inside - position[i];
+    position[i] = inside;
+  }
+}
+
+// How close a ball's centre may get to a wall. If the box is smaller than
+// the ball, both walls meet in the middle.
+function nearWall(radius, size) {
+  return Math.min(radius, size / 2);
 }

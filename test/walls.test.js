@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, addParticle, step } from '../src/physics/world.js';
+import { createWorld, addParticle, resizeBox, step } from '../src/physics/world.js';
 
 const RADIUS = 10;
 const TOLERANCE = 0.001;
@@ -35,4 +35,29 @@ test('a particle never leaves the box, even at high speed', () => {
     step(world);
     assertInside(world, `step ${n}`);
   }
+});
+
+test('shrinking the box keeps every particle inside, without flinging it', () => {
+  const world = createBox({ gravityY: 0 });
+  for (const [x, y] of [[10, 10], [390, 10], [10, 790], [390, 790], [200, 400]]) {
+    addParticle(world, x, y);
+  }
+  resizeBox(world, 300, 200);
+  assertInside(world, 'right after shrinking');
+  const before = Array.from(world.x).concat(Array.from(world.y));
+  for (let n = 1; n <= 60; n++) step(world);
+  assertInside(world, 'one second later');
+  const after = Array.from(world.x).concat(Array.from(world.y));
+  after.forEach((value, k) => {
+    assert.ok(Math.abs(value - before[k]) < 0.01, `a resting ball moved from ${before[k]} to ${value}`);
+  });
+});
+
+test('a box smaller than a ball holds the ball at its centre', () => {
+  const world = createBox();
+  addParticle(world, 200, 400);
+  resizeBox(world, 12, 8);
+  step(world);
+  assert.ok(Math.abs(world.x[0] - 6) < 0.01, `x is ${world.x[0]}`);
+  assert.ok(Math.abs(world.y[0] - 4) < 0.01, `y is ${world.y[0]}`);
 });
