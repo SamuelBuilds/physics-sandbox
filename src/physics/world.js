@@ -55,12 +55,48 @@ export function pinParticle(world, i) {
 }
 
 // Joins two particles with a link that tries to keep this length.
+// Returns the link's index, or -1 if there is no space.
 export function addLink(world, a, b, length) {
+  if (world.linkCount >= world.linkLength.length) return -1;
   const k = world.linkCount++;
   world.linkEnds[2 * k] = a;
   world.linkEnds[2 * k + 1] = b;
   world.linkLength[k] = length;
   return k;
+}
+
+// Hangs a rope from a pin at x, y. Neighbouring balls just touch.
+// Returns the index of the pinned particle, or -1 if there is no space.
+export function addRope(world, x, y, links) {
+  if (world.count + links + 1 > world.x.length) return -1;
+  if (world.linkCount + links > world.linkLength.length) return -1;
+
+  const { width, height, radius } = world;
+  const spacing = radius * 2;
+  const length = links * spacing;
+  const pinX = placeInside(x, radius, width);
+  const pinY = placeInside(y, radius, height);
+
+  // Start sideways, towards the side with more room, so the rope swings down.
+  // If that side is too narrow, slope down, or up when the floor is too close.
+  const roomRight = width - radius - pinX;
+  const roomLeft = pinX - radius;
+  const across = Math.min(length, Math.max(roomRight, roomLeft));
+  const along = Math.sqrt(length * length - across * across);
+  const stepX = (roomRight >= roomLeft ? across : -across) / links;
+  const stepY = (pinY + along <= height - radius ? along : -along) / links;
+
+  const first = world.count;
+  for (let n = 0; n <= links; n++) {
+    const i = addParticle(
+      world,
+      placeInside(pinX + n * stepX, radius, width),
+      placeInside(pinY + n * stepY, radius, height)
+    );
+    if (n > 0) addLink(world, i - 1, i, spacing);
+  }
+  pinParticle(world, first);
+  return first;
 }
 
 // Moves every particle forward by one fixed step (Verlet integration):
@@ -141,6 +177,12 @@ function pushInside(position, previous, count, radius, size) {
     previous[i] += inside - position[i];
     position[i] = inside;
   }
+}
+
+// Returns the nearest position where a whole ball fits between the walls.
+function placeInside(position, radius, size) {
+  const min = nearWall(radius, size);
+  return Math.min(size - min, Math.max(min, position));
 }
 
 // How close a ball's centre may get to a wall. If the box is smaller than
