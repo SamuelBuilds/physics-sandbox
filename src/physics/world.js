@@ -11,9 +11,11 @@ export function createWorld({
   radius = 0,
   bounce = 0, // share of speed kept after hitting a wall, 0 to 1
   maxLinks = 0,
-  iterations = 4, // how many times per step the links are corrected
+  iterations = 4, // how many times per step links and collisions are corrected
+  collisions = false, // whether balls push each other apart
 }) {
   return {
+    collisions,
     count: 0,
     gravityX,
     gravityY,
@@ -115,7 +117,10 @@ export function step(world) {
     prevX[i] = oldX;
     prevY[i] = oldY;
   }
-  for (let n = 0; n < world.iterations; n++) pullLinks(world);
+  for (let n = 0; n < world.iterations; n++) {
+    pullLinks(world);
+    if (world.collisions) pushBallsApart(world);
+  }
   hitWalls(x, prevX, pinned, count, world.radius, world.width, world.bounce);
   hitWalls(y, prevY, pinned, count, world.radius, world.height, world.bounce);
 }
@@ -143,6 +148,31 @@ function pullLinks(world) {
     y[a] += dy * share * freeA;
     x[b] -= dx * share * freeB;
     y[b] -= dy * share * freeB;
+  }
+}
+
+// Checks every pair of balls and separates the ones that overlap.
+// Slice 5 replaces this with a grid, which skips pairs that are far apart.
+function pushBallsApart(world) {
+  const { count, x, y, pinned } = world;
+  const touching = world.radius * 2;
+  for (let a = 0; a < count; a++) {
+    for (let b = a + 1; b < count; b++) {
+      let dx = x[b] - x[a];
+      const dy = y[b] - y[a];
+      const squared = dx * dx + dy * dy;
+      if (squared >= touching * touching) continue;
+      const freeA = 1 - pinned[a];
+      const freeB = 1 - pinned[b];
+      if (freeA + freeB === 0) continue;
+      let distance = Math.sqrt(squared);
+      if (distance === 0) dx = distance = 1e-6; // same spot: pick sideways
+      const share = (touching - distance) / distance / (freeA + freeB);
+      x[a] -= dx * share * freeA;
+      y[a] -= dy * share * freeA;
+      x[b] += dx * share * freeB;
+      y[b] += dy * share * freeB;
+    }
   }
 }
 
@@ -188,5 +218,6 @@ function placeInside(position, radius, size) {
 // How close a ball's centre may get to a wall. If the box is smaller than
 // the ball, both walls meet in the middle.
 function nearWall(radius, size) {
+  if (size === Infinity) return -Infinity; // no walls at all
   return Math.min(radius, size / 2);
 }

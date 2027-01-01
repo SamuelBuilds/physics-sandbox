@@ -94,3 +94,15 @@ test('adding to a full world is refused and changes nothing', () => {
   assert.equal(world.count, 1);
   assert.ok(Math.abs(world.x[0] - 200) < 0.001, `first ball moved to ${world.x[0]}`);
 });
+
+test('a world without a size has no walls in any direction', () => {
+  const world = createWorld({ maxParticles: 4, gravityX: 0, gravityY: 0, radius: RADIUS });
+  const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (const [dx, dy] of directions) addParticle(world, 0, 0, dx * 600, dy * 600);
+  for (let n = 0; n < 60; n++) step(world);
+  directions.forEach(([dx, dy], i) => {
+    const x = world.x[i];
+    const y = world.y[i];
+    assert.ok(Math.abs(x - dx * 600) < 1 && Math.abs(y - dy * 600) < 1, `ball ${i} ended at ${x}, ${y}`);
+  });
+});
