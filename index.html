@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#10141c">
+  <title>Physics sandbox</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/app/style.css">
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <dl id="stats">
+    <dt>FPS</dt><dd id="stat-fps">-</dd>
+    <dt>Physics ms</dt><dd id="stat-physics">-</dd>
+    <dt>Draw ms</dt><dd id="stat-draw">-</dd>
+    <dt>Particles</dt><dd id="stat-count">-</dd>
+    <dt>Last error</dt><dd id="stat-error">none</dd>
+  </dl>
+
+  <button id="stats-toggle" type="button" aria-controls="stats" aria-expanded="true">Hide stats</button>
+
+  <script>
+    // Runs before the modules, so a file that fails to load is reported too.
+    (function () {
+      var box = document.getElementById('stat-error');
+      addEventListener('error', function (e) {
+        var file = e.target && (e.target.src || e.target.href);
+        box.textContent = e.message || (file ? 'Could not load ' + file : 'Unknown error');
+      }, true);
+      addEventListener('unhandledrejection', function (e) {
+        box.textContent = String((e.reason && e.reason.message) || e.reason);
+      });
+    })();
+  </script>
+  <script type="module" src="./src/app/main.js"></script>
+</body>
+</html>

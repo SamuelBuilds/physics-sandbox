@@ -1,0 +1,83 @@
+:root {
+  --gap: 12px;
+  color-scheme: dark;
+}
+
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #10141c;
+  color: #e8edf5;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+/* No scrolling, zooming, text selection or long-press menu while playing. */
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#stats {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--gap));
+  left: calc(env(safe-area-inset-left) + var(--gap));
+  max-width: min(300px, calc(100% - 2 * var(--gap)));
+  margin: 0;
+  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  border-radius: 8px;
+  background: #1c2330;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+#stats[hidden] {
+  display: none;
+}
+
+#stats dt {
+  color: #a3afc2;
+}
+
+#stats dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Bottom left, because Eruda puts its own button at the bottom right. */
+#stats-toggle {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + var(--gap));
+  left: calc(env(safe-area-inset-left) + var(--gap));
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #46536a;
+  border-radius: 8px;
+  background: #1c2330;
+  color: inherit;
+  font: inherit;
+}
+
+#stats-toggle:focus-visible {
+  outline: 2px solid #ffb454;
+  outline-offset: 2px;
+}
