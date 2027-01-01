@@ -10,6 +10,8 @@ export function createWorld({
   height = Infinity,
   radius = 0,
   bounce = 0, // share of speed kept after hitting a wall, 0 to 1
+  maxLinks = 0,
+  iterations = 4, // how many times per step the links are corrected
 }) {
   return {
     count: 0,
@@ -24,6 +26,11 @@ export function createWorld({
     // Where each particle was one step ago. The gap to x/y is its speed.
     prevX: new Float32Array(maxParticles),
     prevY: new Float32Array(maxParticles),
+    iterations,
+    linkCount: 0,
+    // Link k joins particles linkEnds[2k] and linkEnds[2k + 1].
+    linkEnds: new Uint32Array(maxLinks * 2),
+    linkLength: new Float32Array(maxLinks),
   };
 }
 
@@ -37,6 +44,15 @@ export function addParticle(world, x, y, speedX = 0, speedY = 0) {
   world.prevX[i] = x - speedX * STEP_SECONDS;
   world.prevY[i] = y - speedY * STEP_SECONDS;
   return i;
+}
+
+// Joins two particles with a link that tries to keep this length.
+export function addLink(world, a, b, length) {
+  const k = world.linkCount++;
+  world.linkEnds[2 * k] = a;
+  world.linkEnds[2 * k + 1] = b;
+  world.linkLength[k] = length;
+  return k;
 }
 
 // Moves every particle forward by one fixed step (Verlet integration):
@@ -54,8 +70,27 @@ export function step(world) {
     prevX[i] = oldX;
     prevY[i] = oldY;
   }
+  for (let n = 0; n < world.iterations; n++) pullLinks(world);
   hitWalls(x, prevX, count, world.radius, world.width, world.bounce);
   hitWalls(y, prevY, count, world.radius, world.height, world.bounce);
+}
+
+// Moves both ends of each link halfway towards the correct distance.
+// Fixing one link disturbs its neighbours, so this runs several times per step.
+function pullLinks(world) {
+  const { linkCount, linkEnds, linkLength, x, y } = world;
+  for (let k = 0; k < linkCount; k++) {
+    const a = linkEnds[2 * k];
+    const b = linkEnds[2 * k + 1];
+    const dx = x[b] - x[a];
+    const dy = y[b] - y[a];
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const share = (distance - linkLength[k]) / distance / 2;
+    x[a] += dx * share;
+    y[a] += dy * share;
+    x[b] -= dx * share;
+    y[b] -= dy * share;
+  }
 }
 
 // Handles one direction (x or y) at a time.
