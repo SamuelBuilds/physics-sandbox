@@ -19,7 +19,11 @@
     <dt>Last error</dt><dd id="stat-error">none</dd>
   </dl>
 
-  <button id="stats-toggle" type="button" aria-controls="stats" aria-expanded="true">Hide stats</button>
+  <div id="controls">
+    <button id="stats-toggle" type="button" aria-controls="stats" aria-expanded="true">Hide stats</button>
+    <button type="button" data-tool="ball" aria-pressed="true">Ball</button>
+    <button type="button" data-tool="rope" aria-pressed="false">Rope</button>
+  </div>
 
   <script>
     // Runs before the modules, so a file that fails to load is reported too.

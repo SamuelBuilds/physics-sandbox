@@ -1,11 +1,15 @@
-import { createWorld, addParticle, resizeBox, step, STEP_SECONDS } from '../physics/world.js';
+import { createWorld, addParticle, addRope, resizeBox, step, STEP_SECONDS } from '../physics/world.js';
 import { createClock, stepsForFrame } from '../physics/clock.js';
 import { createRenderer } from './renderer.js';
 import { createStats } from './stats.js';
+import { createToolPicker } from './tools.js';
 import { loadDebugConsole } from './debug.js';
 
 const MAX_PARTICLES = 500;
-const RADIUS = 14;
+const MAX_LINKS = 500;
+const ITERATIONS = 4; // more = stiffer ropes, but slower
+const ROPE_LINKS = 15;
+const RADIUS = 9;
 const GRAVITY = 1000;
 const BOUNCE = 0.5;
 const MAX_STEPS_PER_FRAME = 5;
@@ -14,6 +18,7 @@ loadDebugConsole();
 
 const canvas = document.getElementById('stage');
 const stats = createStats();
+const currentTool = createToolPicker();
 const renderer = createRenderer(canvas, { maxParticles: MAX_PARTICLES });
 const clock = createClock({ stepSeconds: STEP_SECONDS, maxStepsPerFrame: MAX_STEPS_PER_FRAME });
 
@@ -25,6 +30,8 @@ const world = createWorld({
   height: canvas.clientHeight,
   radius: RADIUS,
   bounce: BOUNCE,
+  maxLinks: MAX_LINKS,
+  iterations: ITERATIONS,
 });
 
 let frameRequest = 0;
@@ -70,7 +77,8 @@ function fitToScreen() {
 }
 
 canvas.addEventListener('pointerdown', (event) => {
-  addParticle(world, event.offsetX, event.offsetY);
+  if (currentTool() === 'rope') addRope(world, event.offsetX, event.offsetY, ROPE_LINKS);
+  else addParticle(world, event.offsetX, event.offsetY);
 });
 document.addEventListener('gesturestart', (event) => event.preventDefault()); // Safari pinch zoom
 document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));

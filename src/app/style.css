@@ -63,11 +63,18 @@ body {
 }
 
 /* Bottom left, because Eruda puts its own button at the bottom right. */
-#stats-toggle {
+#controls {
   position: absolute;
   bottom: calc(env(safe-area-inset-bottom) + var(--gap));
   left: calc(env(safe-area-inset-left) + var(--gap));
-  min-width: 44px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none; /* taps between the buttons reach the canvas */
+}
+
+#controls button {
+  pointer-events: auto;
+  min-width: 64px;
   min-height: 48px;
   padding: 0 16px;
   border: 1px solid #46536a;
@@ -77,7 +84,13 @@ body {
   font: inherit;
 }
 
-#stats-toggle:focus-visible {
+#controls button[aria-pressed="true"] {
+  border-color: #ffb454;
+  background: #ffb454;
+  color: #10141c;
+}
+
+#controls button:focus-visible {
   outline: 2px solid #ffb454;
   outline-offset: 2px;
 }
