@@ -26,6 +26,7 @@ export function createWorld({
     // Where each particle was one step ago. The gap to x/y is its speed.
     prevX: new Float32Array(maxParticles),
     prevY: new Float32Array(maxParticles),
+    pinned: new Uint8Array(maxParticles), // 1 = held still
     iterations,
     linkCount: 0,
     // Link k joins particles linkEnds[2k] and linkEnds[2k + 1].
@@ -46,6 +47,13 @@ export function addParticle(world, x, y, speedX = 0, speedY = 0) {
   return i;
 }
 
+// Holds a particle exactly where it is.
+export function pinParticle(world, i) {
+  world.pinned[i] = 1;
+  world.prevX[i] = world.x[i];
+  world.prevY[i] = world.y[i];
+}
+
 // Joins two particles with a link that tries to keep this length.
 export function addLink(world, a, b, length) {
   const k = world.linkCount++;
@@ -58,11 +66,12 @@ export function addLink(world, a, b, length) {
 // Moves every particle forward by one fixed step (Verlet integration):
 // repeat the last movement, then add a little for gravity.
 export function step(world) {
-  const { count, x, y, prevX, prevY } = world;
+  const { count, x, y, prevX, prevY, pinned } = world;
   const pullX = world.gravityX * STEP_SECONDS * STEP_SECONDS;
   const pullY = world.gravityY * STEP_SECONDS * STEP_SECONDS;
 
   for (let i = 0; i < count; i++) {
+    if (pinned[i]) continue;
     const oldX = x[i];
     const oldY = y[i];
     x[i] = oldX + (oldX - prevX[i]) + pullX;
@@ -71,35 +80,43 @@ export function step(world) {
     prevY[i] = oldY;
   }
   for (let n = 0; n < world.iterations; n++) pullLinks(world);
-  hitWalls(x, prevX, count, world.radius, world.width, world.bounce);
-  hitWalls(y, prevY, count, world.radius, world.height, world.bounce);
+  hitWalls(x, prevX, pinned, count, world.radius, world.width, world.bounce);
+  hitWalls(y, prevY, pinned, count, world.radius, world.height, world.bounce);
 }
 
 // Moves both ends of each link halfway towards the correct distance.
+// If one end is pinned, the other end does all the moving.
 // Fixing one link disturbs its neighbours, so this runs several times per step.
 function pullLinks(world) {
-  const { linkCount, linkEnds, linkLength, x, y } = world;
+  const { linkCount, linkEnds, linkLength, x, y, pinned } = world;
   for (let k = 0; k < linkCount; k++) {
     const a = linkEnds[2 * k];
     const b = linkEnds[2 * k + 1];
-    const dx = x[b] - x[a];
+    const freeA = 1 - pinned[a];
+    const freeB = 1 - pinned[b];
+    if (freeA + freeB === 0) continue;
+    let dx = x[b] - x[a];
     const dy = y[b] - y[a];
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const share = (distance - linkLength[k]) / distance / 2;
-    x[a] += dx * share;
-    y[a] += dy * share;
-    x[b] -= dx * share;
-    y[b] -= dy * share;
+    let distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance === 0) {
+      // Same spot, so there is no direction to push in. Pick sideways.
+      dx = distance = 1e-6;
+    }
+    const share = (distance - linkLength[k]) / distance / (freeA + freeB);
+    x[a] += dx * share * freeA;
+    y[a] += dy * share * freeA;
+    x[b] -= dx * share * freeB;
+    y[b] -= dy * share * freeB;
   }
 }
 
 // Handles one direction (x or y) at a time.
-function hitWalls(position, previous, count, radius, size, bounce) {
+function hitWalls(position, previous, pinned, count, radius, size, bounce) {
   const min = nearWall(radius, size);
   const max = size - min;
   for (let i = 0; i < count; i++) {
     const wall = Math.min(max, Math.max(min, position[i]));
-    if (wall === position[i]) continue;
+    if (wall === position[i] || pinned[i]) continue;
     const movement = position[i] - previous[i];
     position[i] = wall;
     // Placing the previous position beyond the wall sends the ball back.

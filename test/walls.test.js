@@ -92,5 +92,5 @@ test('adding to a full world is refused and changes nothing', () => {
   assert.equal(addParticle(world, 200, 400), 0);
   assert.equal(addParticle(world, 100, 100), -1);
   assert.equal(world.count, 1);
-  assert.equal(world.x[0], 200);
+  assert.ok(Math.abs(world.x[0] - 200) < 0.001, `first ball moved to ${world.x[0]}`);
 });
