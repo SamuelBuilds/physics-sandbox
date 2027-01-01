@@ -7,8 +7,11 @@ in float prevY;
 uniform vec2 screen;      // CSS pixels
 uniform float blend;      // 0 = previous physics step, 1 = current step
 uniform float dotSize;    // device pixels
+uniform float radius;     // CSS pixels
 void main() {
-  vec2 p = mix(vec2(prevX, prevY), vec2(x, y), blend) / screen;
+  vec2 p = mix(vec2(prevX, prevY), vec2(x, y), blend);
+  // After a bounce the previous position is beyond the wall, so stop at the wall.
+  p = min(max(p, vec2(radius)), screen - radius) / screen;
   gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);
   gl_PointSize = dotSize;
 }`;
@@ -35,7 +38,7 @@ function compile(gl, type, source) {
   return shader;
 }
 
-export function createRenderer(canvas, { maxParticles, radius }) {
+export function createRenderer(canvas, { maxParticles }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
   if (!gl) throw new Error('WebGL 2 is not available');
 
@@ -69,6 +72,7 @@ export function createRenderer(canvas, { maxParticles, radius }) {
       screen: gl.getUniformLocation(program, 'screen'),
       blend: gl.getUniformLocation(program, 'blend'),
       dotSize: gl.getUniformLocation(program, 'dotSize'),
+      radius: gl.getUniformLocation(program, 'radius'),
     };
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -94,7 +98,8 @@ export function createRenderer(canvas, { maxParticles, radius }) {
     }
     gl.uniform2f(uniforms.screen, width, height);
     gl.uniform1f(uniforms.blend, blend);
-    gl.uniform1f(uniforms.dotSize, radius * 2 * pixelRatio);
+    gl.uniform1f(uniforms.radius, world.radius);
+    gl.uniform1f(uniforms.dotSize, world.radius * 2 * pixelRatio);
     gl.drawArrays(gl.POINTS, 0, world.count);
   }
 

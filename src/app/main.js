@@ -1,29 +1,34 @@
-import { createWorld, addParticle, step, STEP_SECONDS } from '../physics/world.js';
+import { createWorld, addParticle, resizeBox, step, STEP_SECONDS } from '../physics/world.js';
 import { createClock, stepsForFrame } from '../physics/clock.js';
 import { createRenderer } from './renderer.js';
 import { createStats } from './stats.js';
 import { loadDebugConsole } from './debug.js';
 
-const MAX_PARTICLES = 1;
+const MAX_PARTICLES = 500;
 const RADIUS = 14;
 const GRAVITY = 1000;
+const BOUNCE = 0.5;
 const MAX_STEPS_PER_FRAME = 5;
 
 loadDebugConsole();
 
 const canvas = document.getElementById('stage');
 const stats = createStats();
-const renderer = createRenderer(canvas, { maxParticles: MAX_PARTICLES, radius: RADIUS });
+const renderer = createRenderer(canvas, { maxParticles: MAX_PARTICLES });
 const clock = createClock({ stepSeconds: STEP_SECONDS, maxStepsPerFrame: MAX_STEPS_PER_FRAME });
 
-let world;
+const world = createWorld({
+  maxParticles: MAX_PARTICLES,
+  gravityX: 0,
+  gravityY: GRAVITY,
+  width: canvas.clientWidth,
+  height: canvas.clientHeight,
+  radius: RADIUS,
+  bounce: BOUNCE,
+});
+
 let frameRequest = 0;
 let lastTime = null;
-
-function dropFromTop(x) {
-  world = createWorld({ maxParticles: MAX_PARTICLES, gravityX: 0, gravityY: GRAVITY });
-  addParticle(world, x, RADIUS);
-}
 
 function frame(now) {
   const frameMs = lastTime === null ? 0 : now - lastTime;
@@ -57,16 +62,20 @@ function pause() {
 }
 
 function fitToScreen() {
-  renderer.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1);
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0 || height === 0) return; // not laid out yet
+  renderer.resize(width, height, window.devicePixelRatio || 1);
+  resizeBox(world, width, height);
 }
 
 canvas.addEventListener('pointerdown', (event) => {
-  if (event.isPrimary) dropFromTop(event.offsetX);
+  addParticle(world, event.offsetX, event.offsetY);
 });
 document.addEventListener('gesturestart', (event) => event.preventDefault()); // Safari pinch zoom
 document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));
 new ResizeObserver(fitToScreen).observe(canvas);
 
 fitToScreen();
-dropFromTop(canvas.clientWidth / 2);
+addParticle(world, canvas.clientWidth / 2, RADIUS);
 resume();
