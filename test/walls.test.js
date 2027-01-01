@@ -75,3 +75,14 @@ test('a ball bounces back with the chosen share of its speed', () => {
   assert.ok(Math.abs(speedX + 300) < 1, `expected about -300 sideways, got ${speedX}`);
   assert.ok(Math.abs(speedY - 300) < 1, `expected about 300 down, got ${speedY}`);
 });
+
+test('a bouncing ball comes to rest on the floor', () => {
+  const world = createBox({ bounce: 0.5 });
+  addParticle(world, 200, 400);
+  for (let n = 1; n <= 300; n++) step(world);
+  for (let n = 1; n <= 60; n++) {
+    step(world);
+    const gap = world.height - RADIUS - world.y[0];
+    assert.ok(Math.abs(gap) < 0.01, `still ${gap} above the floor after 5 seconds`);
+  }
+});
