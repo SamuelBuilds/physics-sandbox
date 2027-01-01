@@ -29,3 +29,11 @@ test('one very slow frame runs a capped number of steps and drops the backlog', 
   const next = stepsForFrame(clock, STEP_SECONDS);
   assert.ok(next <= 2, `backlog carried over: next frame ran ${next} steps`);
 });
+
+test('invalid frame times run no steps and do not break later frames', () => {
+  for (const bad of [NaN, Infinity, -Infinity, -1, undefined]) {
+    const clock = createClock({ stepSeconds: STEP_SECONDS, maxStepsPerFrame: 5 });
+    assert.equal(stepsForFrame(clock, bad), 0, `steps for a frame time of ${bad}`);
+    assert.equal(stepsForFrame(clock, STEP_SECONDS), 1, `next frame after ${bad}`);
+  }
+});

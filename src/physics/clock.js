@@ -9,6 +9,7 @@ const ROUNDING_SLACK = 1e-6;
 // Returns how many physics steps to run for a frame that took this long.
 // Time too short for a whole step is saved for the next frame.
 export function stepsForFrame(clock, frameSeconds) {
+  if (!Number.isFinite(frameSeconds) || frameSeconds < 0) return 0;
   clock.leftover += frameSeconds;
   const steps = Math.floor(clock.leftover / clock.stepSeconds + ROUNDING_SLACK);
   if (steps > clock.maxStepsPerFrame) {
