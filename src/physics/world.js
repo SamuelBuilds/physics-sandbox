@@ -9,6 +9,7 @@ export function createWorld({
   width = Infinity,
   height = Infinity,
   radius = 0,
+  bounce = 0, // share of speed kept after hitting a wall, 0 to 1
 }) {
   return {
     count: 0,
@@ -17,6 +18,7 @@ export function createWorld({
     width,
     height,
     radius,
+    bounce,
     x: new Float32Array(maxParticles),
     y: new Float32Array(maxParticles),
     // Where each particle was one step ago. The gap to x/y is its speed.
@@ -50,19 +52,21 @@ export function step(world) {
     prevX[i] = oldX;
     prevY[i] = oldY;
   }
-  hitWalls(x, prevX, count, world.radius, world.width);
-  hitWalls(y, prevY, count, world.radius, world.height);
+  hitWalls(x, prevX, count, world.radius, world.width, world.bounce);
+  hitWalls(y, prevY, count, world.radius, world.height, world.bounce);
 }
 
 // Handles one direction (x or y) at a time.
-function hitWalls(position, previous, count, radius, size) {
+function hitWalls(position, previous, count, radius, size, bounce) {
   const min = nearWall(radius, size);
   const max = size - min;
   for (let i = 0; i < count; i++) {
     const wall = Math.min(max, Math.max(min, position[i]));
     if (wall === position[i]) continue;
+    const movement = position[i] - previous[i];
     position[i] = wall;
-    previous[i] = wall;
+    // Placing the previous position beyond the wall sends the ball back.
+    previous[i] = wall + movement * bounce;
   }
 }
 

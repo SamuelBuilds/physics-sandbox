@@ -61,3 +61,17 @@ test('a box smaller than a ball holds the ball at its centre', () => {
   assert.ok(Math.abs(world.x[0] - 6) < 0.01, `x is ${world.x[0]}`);
   assert.ok(Math.abs(world.y[0] - 4) < 0.01, `y is ${world.y[0]}`);
 });
+
+test('a ball bounces back with the chosen share of its speed', () => {
+  const world = createBox({ gravityY: 0, bounce: 0.5 });
+  addParticle(world, 200, 400, 600, 0); // right
+  addParticle(world, 200, 400, 0, -600); // up
+  for (let n = 1; n <= 60; n++) step(world);
+  const x = world.x[0];
+  const y = world.y[1];
+  step(world);
+  const speedX = (world.x[0] - x) * 60;
+  const speedY = (world.y[1] - y) * 60;
+  assert.ok(Math.abs(speedX + 300) < 1, `expected about -300 sideways, got ${speedX}`);
+  assert.ok(Math.abs(speedY - 300) < 1, `expected about 300 down, got ${speedY}`);
+});
