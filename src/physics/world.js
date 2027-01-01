@@ -1,11 +1,22 @@
 // Units: 1 unit = 1 CSS pixel, y points down, time is in seconds.
 export const STEP_SECONDS = 1 / 60;
 
-export function createWorld({ maxParticles, gravityX, gravityY }) {
+// The box runs from 0,0 to width,height. Without a size it has no walls.
+export function createWorld({
+  maxParticles,
+  gravityX,
+  gravityY,
+  width = Infinity,
+  height = Infinity,
+  radius = 0,
+}) {
   return {
     count: 0,
     gravityX,
     gravityY,
+    width,
+    height,
+    radius,
     x: new Float32Array(maxParticles),
     y: new Float32Array(maxParticles),
     // Where each particle was one step ago. The gap to x/y is its speed.
@@ -14,11 +25,13 @@ export function createWorld({ maxParticles, gravityX, gravityY }) {
   };
 }
 
-// Adds a particle at rest and returns its index.
-export function addParticle(world, x, y) {
+// Adds a particle and returns its index. Speed is in units per second.
+export function addParticle(world, x, y, speedX = 0, speedY = 0) {
   const i = world.count++;
-  world.x[i] = world.prevX[i] = x;
-  world.y[i] = world.prevY[i] = y;
+  world.x[i] = x;
+  world.y[i] = y;
+  world.prevX[i] = x - speedX * STEP_SECONDS;
+  world.prevY[i] = y - speedY * STEP_SECONDS;
   return i;
 }
 
@@ -36,5 +49,17 @@ export function step(world) {
     y[i] = oldY + (oldY - prevY[i]) + pullY;
     prevX[i] = oldX;
     prevY[i] = oldY;
+  }
+  hitWalls(x, prevX, count, world.radius, world.width - world.radius);
+  hitWalls(y, prevY, count, world.radius, world.height - world.radius);
+}
+
+// Handles one direction (x or y) at a time.
+function hitWalls(position, previous, count, min, max) {
+  for (let i = 0; i < count; i++) {
+    const wall = Math.min(max, Math.max(min, position[i]));
+    if (wall === position[i]) continue;
+    position[i] = wall;
+    previous[i] = wall;
   }
 }
