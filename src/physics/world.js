@@ -27,8 +27,10 @@ export function createWorld({
   };
 }
 
-// Adds a particle and returns its index. Speed is in units per second.
+// Adds a particle and returns its index, or -1 if the world is full.
+// Speed is in units per second.
 export function addParticle(world, x, y, speedX = 0, speedY = 0) {
+  if (world.count >= world.x.length) return -1;
   const i = world.count++;
   world.x[i] = x;
   world.y[i] = y;

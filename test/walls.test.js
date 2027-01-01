@@ -86,3 +86,11 @@ test('a bouncing ball comes to rest on the floor', () => {
     assert.ok(Math.abs(gap) < 0.01, `still ${gap} above the floor after 5 seconds`);
   }
 });
+
+test('adding to a full world is refused and changes nothing', () => {
+  const world = createBox({ maxParticles: 1 });
+  assert.equal(addParticle(world, 200, 400), 0);
+  assert.equal(addParticle(world, 100, 100), -1);
+  assert.equal(world.count, 1);
+  assert.equal(world.x[0], 200);
+});
