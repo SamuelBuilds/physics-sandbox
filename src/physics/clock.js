@@ -11,6 +11,11 @@ const ROUNDING_SLACK = 1e-6;
 export function stepsForFrame(clock, frameSeconds) {
   clock.leftover += frameSeconds;
   const steps = Math.floor(clock.leftover / clock.stepSeconds + ROUNDING_SLACK);
+  if (steps > clock.maxStepsPerFrame) {
+    // Too far behind: drop the backlog, so one slow frame cannot snowball.
+    clock.leftover = 0;
+    return clock.maxStepsPerFrame;
+  }
   clock.leftover -= steps * clock.stepSeconds;
   return steps;
 }

@@ -22,3 +22,10 @@ test('one second looks the same at 30, 60 and 120 fps', () => {
     assert.ok(Math.abs(y - at60) < 0.01, `${fps} fps fell ${y}, 60 fps fell ${at60}`);
   }
 });
+
+test('one very slow frame runs a capped number of steps and drops the backlog', () => {
+  const clock = createClock({ stepSeconds: STEP_SECONDS, maxStepsPerFrame: 5 });
+  assert.equal(stepsForFrame(clock, 10), 5);
+  const next = stepsForFrame(clock, STEP_SECONDS);
+  assert.ok(next <= 2, `backlog carried over: next frame ran ${next} steps`);
+});
